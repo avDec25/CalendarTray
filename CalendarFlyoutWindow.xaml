@@ -38,43 +38,26 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <StackPanel Orientation="Vertical">
-          <TextBlock x:Name="TodayText"
+        <StackPanel Grid.Column="0"
+                    Orientation="Vertical">
+          <TextBlock x:Name="HeaderDateText"
                      FontSize="14"
                      Foreground="{StaticResource SecondaryTextBrush}" />
-          <TextBlock x:Name="MonthTitle"
+          <TextBlock x:Name="HeaderTimeText"
                      Margin="0,2,0,0"
-                     FontSize="24"
+                     FontSize="26"
                      FontWeight="SemiBold"
                      Foreground="{StaticResource PrimaryTextBrush}" />
         </StackPanel>
 
         <Button Grid.Column="1"
                 Style="{StaticResource CalendarButtonStyle}"
-                MinWidth="124"
-                Height="34"
-                Margin="0,0,8,0"
-                Click="PreviousMonth_Click"
-                Content="&lt; Previous"
-                FontSize="14" />
-        <Button Grid.Column="2"
-                Style="{StaticResource CalendarButtonStyle}"
                 MinWidth="84"
                 Height="34"
-                Margin="0,0,8,0"
                 Click="Today_Click"
                 Content="Today"
-                FontSize="14" />
-        <Button Grid.Column="3"
-                Style="{StaticResource CalendarButtonStyle}"
-                MinWidth="104"
-                Height="34"
-                Click="NextMonth_Click"
-                Content="Next &gt;"
                 FontSize="14" />
       </Grid>
 

@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using WpfButton = System.Windows.Controls.Button;
 using WpfBrush = System.Windows.Media.Brush;
 using WpfBrushes = System.Windows.Media.Brushes;
@@ -20,6 +22,7 @@ public partial class CalendarFlyoutWindow : Window
     private CalendarMonth _previousMonth;
     private CalendarMonth _month;
     private CalendarMonth _nextMonth;
+    private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     public CalendarFlyoutWindow()
     {
@@ -30,6 +33,9 @@ public partial class CalendarFlyoutWindow : Window
         InitializeComponent();
         MouseLeave += (_, _) => Hide();
         KeyDown += OnKeyDown;
+        _clockTimer.Tick += (_, _) => UpdateClock(animate: true);
+        _clockTimer.Start();
+        UpdateClock(animate: false);
         Render();
     }
 
@@ -63,13 +69,29 @@ public partial class CalendarFlyoutWindow : Window
 
     private void Render()
     {
-        TodayText.Text = DateTime.Today.ToString("dddd, MMMM d", CultureInfo.CurrentCulture);
-        MonthTitle.Text = _month.Title;
-
         MonthsPanel.Children.Clear();
         MonthsPanel.Children.Add(CreateMonthPanel(_previousMonth, ComparisonMonth.Previous));
         MonthsPanel.Children.Add(CreateMonthPanel(_month, ComparisonMonth.Center));
         MonthsPanel.Children.Add(CreateMonthPanel(_nextMonth, ComparisonMonth.Next));
+    }
+
+    private void UpdateClock(bool animate)
+    {
+        var now = DateTime.Now;
+        HeaderDateText.Text = now.ToString("dddd, MMMM d, yyyy", CultureInfo.CurrentCulture);
+        HeaderTimeText.Text = now.ToString("hh:mm:ss tt", CultureInfo.CurrentCulture);
+
+        if (!animate)
+        {
+            return;
+        }
+
+        HeaderTimeText.BeginAnimation(
+            OpacityProperty,
+            new DoubleAnimation(0.45, 1, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
     }
 
     private FrameworkElement CreateMonthPanel(CalendarMonth month, ComparisonMonth comparisonMonth)
@@ -129,12 +151,9 @@ public partial class CalendarFlyoutWindow : Window
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
 
-        if (comparisonMonth == ComparisonMonth.Previous)
-        {
-            var previousButton = CreateMonthStepButton("<", PreviousComparisonMonth_Click);
-            Grid.SetColumn(previousButton, 0);
-            header.Children.Add(previousButton);
-        }
+        var previousButton = CreateMonthStepButton("<", GetMonthStepHandler(comparisonMonth, step: -1));
+        Grid.SetColumn(previousButton, 0);
+        header.Children.Add(previousButton);
 
         var title = new TextBlock
         {
@@ -148,14 +167,24 @@ public partial class CalendarFlyoutWindow : Window
         Grid.SetColumn(title, 1);
         header.Children.Add(title);
 
-        if (comparisonMonth == ComparisonMonth.Next)
-        {
-            var nextButton = CreateMonthStepButton(">", NextComparisonMonth_Click);
-            Grid.SetColumn(nextButton, 2);
-            header.Children.Add(nextButton);
-        }
+        var nextButton = CreateMonthStepButton(">", GetMonthStepHandler(comparisonMonth, step: 1));
+        Grid.SetColumn(nextButton, 2);
+        header.Children.Add(nextButton);
 
         return header;
+    }
+
+    private RoutedEventHandler GetMonthStepHandler(ComparisonMonth comparisonMonth, int step)
+    {
+        return comparisonMonth switch
+        {
+            ComparisonMonth.Previous when step < 0 => PreviousComparisonMonth_Click,
+            ComparisonMonth.Previous => NextPreviousComparisonMonth_Click,
+            ComparisonMonth.Center when step < 0 => PreviousCenterMonth_Click,
+            ComparisonMonth.Center => NextCenterMonth_Click,
+            ComparisonMonth.Next when step < 0 => PreviousNextComparisonMonth_Click,
+            _ => NextComparisonMonth_Click
+        };
     }
 
     private WpfButton CreateMonthStepButton(string content, RoutedEventHandler clickHandler)
@@ -256,20 +285,6 @@ public partial class CalendarFlyoutWindow : Window
             : (WpfBrush)FindResource("SecondaryTextBrush");
     }
 
-    private void PreviousMonth_Click(object sender, RoutedEventArgs e)
-    {
-        _month = _month.Previous();
-        SyncComparisonMonths();
-        Render();
-    }
-
-    private void NextMonth_Click(object sender, RoutedEventArgs e)
-    {
-        _month = _month.Next();
-        SyncComparisonMonths();
-        Render();
-    }
-
     private void Today_Click(object sender, RoutedEventArgs e)
     {
         _month = _month.Today();
@@ -280,6 +295,30 @@ public partial class CalendarFlyoutWindow : Window
     private void PreviousComparisonMonth_Click(object sender, RoutedEventArgs e)
     {
         _previousMonth = _previousMonth.Previous();
+        Render();
+    }
+
+    private void NextPreviousComparisonMonth_Click(object sender, RoutedEventArgs e)
+    {
+        _previousMonth = _previousMonth.Next();
+        Render();
+    }
+
+    private void PreviousCenterMonth_Click(object sender, RoutedEventArgs e)
+    {
+        _month = _month.Previous();
+        Render();
+    }
+
+    private void NextCenterMonth_Click(object sender, RoutedEventArgs e)
+    {
+        _month = _month.Next();
+        Render();
+    }
+
+    private void PreviousNextComparisonMonth_Click(object sender, RoutedEventArgs e)
+    {
+        _nextMonth = _nextMonth.Previous();
         Render();
     }
 
