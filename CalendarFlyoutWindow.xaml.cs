@@ -52,7 +52,7 @@ public partial class CalendarFlyoutWindow : Window
         var top = area.Top / dpi.DpiScaleY;
         var right = area.Right / dpi.DpiScaleX;
         var bottom = area.Bottom / dpi.DpiScaleY;
-        const double flyoutWidth = 980;
+        const double flyoutWidth = 1040;
         const double flyoutHeight = 430;
         const double edgeGap = 8;
 
@@ -77,7 +77,7 @@ public partial class CalendarFlyoutWindow : Window
         var isCenterMonth = comparisonMonth == ComparisonMonth.Center;
         var panel = new Grid
         {
-            Width = 300,
+            Width = 310,
             Margin = new Thickness(isCenterMonth ? 16 : 0, 0, isCenterMonth ? 16 : 0, 0)
         };
 
@@ -124,10 +124,10 @@ public partial class CalendarFlyoutWindow : Window
 
     private FrameworkElement CreateMonthHeader(CalendarMonth month, ComparisonMonth comparisonMonth)
     {
-        var header = new Grid { MinHeight = 28 };
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+        var header = new Grid { MinHeight = 32 };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
 
         if (comparisonMonth == ComparisonMonth.Previous)
         {
@@ -158,18 +158,19 @@ public partial class CalendarFlyoutWindow : Window
         return header;
     }
 
-    private static WpfButton CreateMonthStepButton(string content, RoutedEventHandler clickHandler)
+    private WpfButton CreateMonthStepButton(string content, RoutedEventHandler clickHandler)
     {
         var button = new WpfButton
         {
             Width = 26,
-            Height = 24,
+            Height = 28,
             Content = content,
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
             Padding = new Thickness(0),
             HorizontalAlignment = WpfHorizontalAlignment.Center,
-            VerticalAlignment = WpfVerticalAlignment.Center
+            VerticalAlignment = WpfVerticalAlignment.Center,
+            Style = (Style)FindResource("CalendarIconButtonStyle")
         };
 
         button.Click += clickHandler;

@@ -9,5 +9,60 @@
     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#6B7280" />
     <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" />
     <SolidColorBrush x:Key="TodayTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#F1F2F4" />
+    <SolidColorBrush x:Key="ButtonHoverBrush" Color="#E9EBEE" />
+    <SolidColorBrush x:Key="ButtonPressedBrush" Color="#DCDFE4" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#D0D5DD" />
+
+    <Style x:Key="CalendarButtonStyle" TargetType="{x:Type Button}">
+      <Setter Property="Background" Value="{StaticResource ButtonBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource ButtonBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+      <Setter Property="FontFamily" Value="Segoe UI" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Button}">
+            <Border x:Name="ButtonChrome"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="4"
+                    SnapsToDevicePixels="True">
+              <ContentPresenter Margin="{TemplateBinding Padding}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="ButtonChrome" Property="Background" Value="{StaticResource ButtonHoverBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="ButtonChrome" Property="Background" Value="{StaticResource ButtonPressedBrush}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="CalendarIconButtonStyle"
+           BasedOn="{StaticResource CalendarButtonStyle}"
+           TargetType="{x:Type Button}">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontSize" Value="15" />
+    </Style>
   </Application.Resources>
 </Application>
