@@ -17,13 +17,13 @@ public static class TrayIconRenderer
         graphics.Clear(Color.Transparent);
 
         using var background = new SolidBrush(Color.White);
-        using var border = new Pen(Color.FromArgb(185, 28, 28), 3);
+        using var border = new Pen(Color.FromArgb(37, 99, 235), 4);
         using var textBrush = new SolidBrush(Color.FromArgb(17, 24, 39));
-        using var font = new Font("Segoe UI", date.Day < 10 ? 44 : 38, FontStyle.Bold, GraphicsUnit.Pixel);
-        var bounds = new Rectangle(2, 8, 60, 48);
+        using var font = new Font("Segoe UI", date.Day < 10 ? 44 : 36, FontStyle.Bold, GraphicsUnit.Pixel);
+        var bounds = new Rectangle(4, 4, 56, 56);
 
-        graphics.FillRoundedRectangle(background, bounds, 10);
-        graphics.DrawRoundedRectangle(border, bounds, 10);
+        graphics.FillRoundedRectangle(background, bounds, 8);
+        graphics.DrawRoundedRectangle(border, bounds, 8);
 
         var text = date.Day.ToString();
         var size = graphics.MeasureString(text, font);
@@ -32,7 +32,7 @@ public static class TrayIconRenderer
             font,
             textBrush,
             (64 - size.Width) / 2,
-            (64 - size.Height) / 2 - 2);
+            (64 - size.Height) / 2 - 1);
 
         var handle = bitmap.GetHicon();
 

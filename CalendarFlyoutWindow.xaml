@@ -40,17 +40,74 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Column="0"
-                    Orientation="Vertical">
-          <TextBlock x:Name="HeaderDateText"
-                     FontSize="14"
-                     Foreground="{StaticResource SecondaryTextBrush}" />
-          <TextBlock x:Name="HeaderTimeText"
-                     Margin="0,2,0,0"
-                     FontSize="26"
-                     FontWeight="SemiBold"
-                     Foreground="{StaticResource PrimaryTextBrush}" />
-        </StackPanel>
+        <Grid Grid.Column="0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="28" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Grid.Column="0"
+                      Orientation="Vertical">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="HeaderTimeText"
+                         FontSize="26"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource PrimaryTextBrush}" />
+              <TextBlock x:Name="LocalTimeZoneText"
+                         Margin="10,8,0,0"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource SecondaryTextBrush}" />
+            </StackPanel>
+            <TextBlock x:Name="HeaderDateText"
+                       Margin="0,2,0,0"
+                       FontSize="14"
+                       Foreground="{StaticResource SecondaryTextBrush}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2"
+                      Width="240"
+                      Orientation="Vertical">
+            <ComboBox x:Name="WorldClockPicker"
+                      Width="240"
+                      Height="32"
+                      Margin="0,0,0,6"
+                      DisplayMemberPath="DisplayText"
+                      IsEditable="True"
+                      IsTextSearchEnabled="True"
+                      IsTextSearchCaseSensitive="False"
+                      StaysOpenOnEdit="True"
+                      TextSearch.TextPath="SearchText"
+                      Visibility="Collapsed"
+                      DropDownClosed="WorldClockPicker_DropDownClosed"
+                      GotKeyboardFocus="WorldClockPicker_GotKeyboardFocus"
+                      KeyUp="WorldClockPicker_KeyUp"
+                      SelectionChanged="WorldClockPicker_SelectionChanged" />
+            <Border x:Name="WorldClockDisplay"
+                    Background="Transparent"
+                    Cursor="Hand"
+                    MouseLeftButtonUp="WorldClockDisplay_MouseLeftButtonUp">
+              <StackPanel Orientation="Vertical">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="WorldClockTimeText"
+                             FontSize="22"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource PrimaryTextBrush}" />
+                  <TextBlock x:Name="WorldClockZoneText"
+                             Margin="10,6,0,0"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource SecondaryTextBrush}" />
+                </StackPanel>
+                <TextBlock x:Name="WorldClockDateText"
+                           Margin="0,2,0,0"
+                           FontSize="14"
+                           Foreground="{StaticResource SecondaryTextBrush}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
 
         <Button Grid.Column="1"
                 Style="{StaticResource CalendarButtonStyle}"

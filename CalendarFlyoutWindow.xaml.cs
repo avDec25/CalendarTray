@@ -1,7 +1,9 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -23,6 +25,10 @@ public partial class CalendarFlyoutWindow : Window
     private CalendarMonth _month;
     private CalendarMonth _nextMonth;
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly IReadOnlyList<WorldClockOption> _worldClockOptions = BuildWorldClockOptions();
+    private ICollectionView? _worldClockView;
+    private WorldClockOption? _selectedWorldClock;
+    private string _worldClockSearchText = string.Empty;
 
     public CalendarFlyoutWindow()
     {
@@ -31,6 +37,11 @@ public partial class CalendarFlyoutWindow : Window
         _nextMonth = _month.Next();
 
         InitializeComponent();
+        _worldClockView = CollectionViewSource.GetDefaultView(_worldClockOptions);
+        _worldClockView.Filter = FilterWorldClockOption;
+        WorldClockPicker.ItemsSource = _worldClockView;
+        WorldClockPicker.SelectedItem = _worldClockOptions.FirstOrDefault(option => option.TimeZoneId == "UTC")
+            ?? _worldClockOptions.FirstOrDefault();
         MouseLeave += (_, _) => Hide();
         KeyDown += OnKeyDown;
         _clockTimer.Tick += (_, _) => UpdateClock(animate: true);
@@ -78,8 +89,10 @@ public partial class CalendarFlyoutWindow : Window
     private void UpdateClock(bool animate)
     {
         var now = DateTime.Now;
-        HeaderDateText.Text = now.ToString("dddd, MMMM d, yyyy", CultureInfo.CurrentCulture);
+        LocalTimeZoneText.Text = FormatTimeZoneLabel(TimeZoneInfo.Local);
         HeaderTimeText.Text = now.ToString("hh:mm:ss tt", CultureInfo.CurrentCulture);
+        HeaderDateText.Text = now.ToString("dddd, MMMM d, yyyy", CultureInfo.CurrentCulture);
+        UpdateWorldClock(now);
 
         if (!animate)
         {
@@ -92,6 +105,52 @@ public partial class CalendarFlyoutWindow : Window
             {
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
             });
+        WorldClockTimeText.BeginAnimation(
+            OpacityProperty,
+            new DoubleAnimation(0.45, 1, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    private void UpdateWorldClock(DateTime localNow)
+    {
+        if (_selectedWorldClock is null)
+        {
+            WorldClockZoneText.Text = string.Empty;
+            WorldClockTimeText.Text = string.Empty;
+            WorldClockDateText.Text = string.Empty;
+            return;
+        }
+
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(_selectedWorldClock.TimeZoneId);
+        var worldNow = TimeZoneInfo.ConvertTime(localNow, timeZone);
+        WorldClockTimeText.Text = worldNow.ToString("hh:mm:ss tt", CultureInfo.CurrentCulture);
+        WorldClockZoneText.Text = _selectedWorldClock.Abbreviation;
+        WorldClockDateText.Text = worldNow.ToString("dddd, MMMM d, yyyy", CultureInfo.CurrentCulture);
+    }
+
+    private static string FormatTimeZoneLabel(TimeZoneInfo timeZone)
+    {
+        var option = BuildWorldClockOptions()
+            .FirstOrDefault(candidate => candidate.TimeZoneId == timeZone.Id);
+
+        return option?.Abbreviation ?? GetFallbackTimeZoneAbbreviation(timeZone);
+    }
+
+    private static string GetFallbackTimeZoneAbbreviation(TimeZoneInfo timeZone)
+    {
+        if (timeZone.Id == "UTC")
+        {
+            return "UTC";
+        }
+
+        var words = timeZone.StandardName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => char.IsLetter(word[0]));
+
+        var abbreviation = string.Concat(words.Select(word => char.ToUpperInvariant(word[0])));
+        return string.IsNullOrWhiteSpace(abbreviation) ? timeZone.Id : abbreviation;
     }
 
     private FrameworkElement CreateMonthPanel(CalendarMonth month, ComparisonMonth comparisonMonth)
@@ -334,6 +393,73 @@ public partial class CalendarFlyoutWindow : Window
         _nextMonth = _month.Next();
     }
 
+    private void WorldClockPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        _selectedWorldClock = WorldClockPicker.SelectedItem as WorldClockOption;
+        if (_selectedWorldClock is not null)
+        {
+            _worldClockSearchText = string.Empty;
+            _worldClockView?.Refresh();
+            HideWorldClockPicker();
+        }
+
+        UpdateClock(animate: false);
+    }
+
+    private void WorldClockDisplay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        ShowWorldClockPicker();
+    }
+
+    private void WorldClockPicker_DropDownClosed(object? sender, EventArgs e)
+    {
+        if (!WorldClockPicker.IsKeyboardFocusWithin)
+        {
+            HideWorldClockPicker();
+        }
+    }
+
+    private void WorldClockPicker_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        WorldClockPicker.IsDropDownOpen = true;
+    }
+
+    private void WorldClockPicker_KeyUp(object sender, WpfKeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Escape or Key.Up or Key.Down)
+        {
+            return;
+        }
+
+        _worldClockSearchText = WorldClockPicker.Text.Trim();
+        _worldClockView?.Refresh();
+        WorldClockPicker.IsDropDownOpen = true;
+    }
+
+    private void ShowWorldClockPicker()
+    {
+        WorldClockPicker.Visibility = Visibility.Visible;
+        WorldClockPicker.Focus();
+        WorldClockPicker.IsDropDownOpen = true;
+    }
+
+    private void HideWorldClockPicker()
+    {
+        WorldClockPicker.IsDropDownOpen = false;
+        WorldClockPicker.Visibility = Visibility.Collapsed;
+    }
+
+    private bool FilterWorldClockOption(object item)
+    {
+        if (item is not WorldClockOption option || string.IsNullOrWhiteSpace(_worldClockSearchText))
+        {
+            return true;
+        }
+
+        return option.DisplayText.Contains(_worldClockSearchText, StringComparison.CurrentCultureIgnoreCase)
+            || option.SearchText.Contains(_worldClockSearchText, StringComparison.CurrentCultureIgnoreCase);
+    }
+
     private void OnKeyDown(object sender, WpfKeyEventArgs e)
     {
         if (e.Key == Key.Escape)
@@ -347,5 +473,63 @@ public partial class CalendarFlyoutWindow : Window
         Previous,
         Center,
         Next
+    }
+
+    private sealed record WorldClockOption(string Flag, string Country, string TimeZoneId)
+    {
+        public string DisplayText => $"{Flag} {Country} • {TimeZoneId}";
+
+        public string SearchText => $"{Country} {TimeZoneId}";
+
+        public string Abbreviation => TimeZoneId switch
+        {
+            "UTC" => "UTC",
+            "India Standard Time" => "IST",
+            "Eastern Standard Time" => "EST",
+            "Central Standard Time" => "CST",
+            "Mountain Standard Time" => "MST",
+            "Pacific Standard Time" => "PST",
+            "GMT Standard Time" => "GMT",
+            "W. Europe Standard Time" => "CET",
+            "Romance Standard Time" => "CET",
+            "Arabian Standard Time" => "GST",
+            "Singapore Standard Time" => "SGT",
+            "China Standard Time" => "CST",
+            "Tokyo Standard Time" => "JST",
+            "AUS Eastern Standard Time" => "AEST",
+            "New Zealand Standard Time" => "NZST",
+            "E. South America Standard Time" => "BRT",
+            "South Africa Standard Time" => "SAST",
+            _ => TimeZoneId
+        };
+    }
+
+    private static IReadOnlyList<WorldClockOption> BuildWorldClockOptions()
+    {
+        var options = new[]
+        {
+            new WorldClockOption("🌐", "UTC", "UTC"),
+            new WorldClockOption("🇮🇳", "India", "India Standard Time"),
+            new WorldClockOption("🇺🇸", "United States Eastern", "Eastern Standard Time"),
+            new WorldClockOption("🇺🇸", "United States Central", "Central Standard Time"),
+            new WorldClockOption("🇺🇸", "United States Mountain", "Mountain Standard Time"),
+            new WorldClockOption("🇺🇸", "United States Pacific", "Pacific Standard Time"),
+            new WorldClockOption("🇬🇧", "United Kingdom", "GMT Standard Time"),
+            new WorldClockOption("🇩🇪", "Germany", "W. Europe Standard Time"),
+            new WorldClockOption("🇫🇷", "France", "Romance Standard Time"),
+            new WorldClockOption("🇦🇪", "United Arab Emirates", "Arabian Standard Time"),
+            new WorldClockOption("🇸🇬", "Singapore", "Singapore Standard Time"),
+            new WorldClockOption("🇨🇳", "China", "China Standard Time"),
+            new WorldClockOption("🇯🇵", "Japan", "Tokyo Standard Time"),
+            new WorldClockOption("🇦🇺", "Australia Eastern", "AUS Eastern Standard Time"),
+            new WorldClockOption("🇳🇿", "New Zealand", "New Zealand Standard Time"),
+            new WorldClockOption("🇧🇷", "Brazil", "E. South America Standard Time"),
+            new WorldClockOption("🇿🇦", "South Africa", "South Africa Standard Time")
+        };
+
+        return options
+            .Where(option => TimeZoneInfo.TryFindSystemTimeZoneById(option.TimeZoneId, out _))
+            .OrderBy(option => option.Country, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
     }
 }
